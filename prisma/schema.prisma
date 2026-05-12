@@ -1,0 +1,83 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ReservationStatus {
+  PENDING
+  CONFIRMED
+  RELEASED
+}
+
+model Product {
+  id          String      @id @default(cuid())
+  sku         String      @unique
+  name        String
+  description String?
+  inventories Inventory[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Warehouse {
+  id          String      @id @default(cuid())
+  code        String      @unique
+  name        String
+  city        String
+  inventories Inventory[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model Inventory {
+  id           String        @id @default(cuid())
+  productId    String
+  warehouseId  String
+  totalUnits   Int
+  reservedUnits Int          @default(0)
+  product      Product       @relation(fields: [productId], references: [id], onDelete: Cascade)
+  warehouse    Warehouse     @relation(fields: [warehouseId], references: [id], onDelete: Cascade)
+  reservations Reservation[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@unique([productId, warehouseId])
+  @@index([warehouseId])
+}
+
+model Reservation {
+  id            String            @id @default(cuid())
+  inventoryId   String
+  quantity      Int
+  status        ReservationStatus @default(PENDING)
+  expiresAt     DateTime
+  confirmedAt   DateTime?
+  releasedAt    DateTime?
+  releaseReason String?
+  inventory     Inventory         @relation(fields: [inventoryId], references: [id], onDelete: Cascade)
+  idempotencyEntries IdempotencyEntry[]
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@index([status, expiresAt])
+}
+
+model IdempotencyEntry {
+  id            String   @id @default(cuid())
+  key           String
+  method        String
+  path          String
+  requestHash   String
+  responseCode  Int
+  responseBody  Json
+  reservationId String?
+  reservation   Reservation? @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  createdAt     DateTime @default(now())
+
+  @@unique([key, method, path])
+}
