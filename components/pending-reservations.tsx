@@ -152,11 +152,7 @@ export function PendingReservations() {
       </header>
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded border border-border bg-white px-4 py-3">
-          <span className="block text-sm text-muted">Pending reservations</span>
-          <strong className="text-xl text-ink">{loading ? "..." : reservations.length}</strong>
-        </div>
-        <div className="rounded border border-border bg-white px-4 py-3">
+         <div className="rounded border border-border bg-white px-4 py-3">
           <span className="block text-sm text-muted">Pending units</span>
           <strong className="text-xl text-ink">{loading ? "..." : reservedUnits}</strong>
         </div>

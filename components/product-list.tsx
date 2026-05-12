@@ -134,38 +134,13 @@ export function ProductList() {
     [products]
   );
 
-  function applyReservedChange(productId: string, warehouseId: string, reservedUnitDelta: number, pendingOrderDelta: number) {
-    setProducts((currentProducts) =>
-      currentProducts.map((product) => {
-        if (product.id !== productId) {
-          return product;
-        }
 
-        return {
-          ...product,
-          warehouses: product.warehouses.map((warehouse) => {
-            if (warehouse.warehouseId !== warehouseId) {
-              return warehouse;
-            }
-
-            return {
-              ...warehouse,
-              pendingUnits: Math.max(0, warehouse.pendingUnits + reservedUnitDelta),
-              availableUnits: Math.max(0, warehouse.availableUnits - reservedUnitDelta)
-            };
-          })
-        };
-      })
-    );
-    setPendingCount((currentCount) => Math.max(0, currentCount + pendingOrderDelta));
-  }
 
   async function reserve(productId: string, stock: WarehouseStock) {
     const key = `${productId}:${stock.warehouseId}`;
     setToast(null);
     reservingKeyRef.current = key;
     setReservingKey(key);
-    applyReservedChange(productId, stock.warehouseId, 1, 1);
 
     try {
       const response = await fetch("/api/reservations", {
@@ -184,7 +159,6 @@ export function ProductList() {
 
       if (!response.ok) {
         showToast(getErrorMessage(body, "Reservation failed."), "error");
-        applyReservedChange(productId, stock.warehouseId, -1, -1);
         reservingKeyRef.current = null;
         await loadDashboard();
         return;
@@ -194,7 +168,6 @@ export function ProductList() {
       await loadDashboard();
       router.push(`/reservations/${body.reservation.id}`);
     } catch {
-      applyReservedChange(productId, stock.warehouseId, -1, -1);
       showToast("Reservation failed. Please try again.", "error");
       reservingKeyRef.current = null;
       await loadDashboard().catch(() => undefined);
